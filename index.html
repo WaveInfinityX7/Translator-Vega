@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>My Translator</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 600px; margin: 40px auto; padding: 20px; }
+    textarea, select { box-sizing: border-box; width: 100%; padding: 10px; margin: 8px 0; }
+    textarea { height: 120px; }
+    button { padding: 10px 18px; cursor: pointer; }
+    #result { background: #f0f0f0; padding: 12px; min-height: 24px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>My Translator</h1>
+
+  <label for="source">Translate from:</label>
+  <select id="source"></select>
+
+  <label for="target">Translate to:</label>
+  <select id="target"></select>
+
+  <label for="words">Text to translate:</label>
+  <textarea id="words" placeholder="Type here..."></textarea>
+
+  <button id="translateButton" onclick="translateText()">Translate</button>
+
+  <h2>Translation</h2>
+  <div id="result">Your translation will appear here.</div>
+
+  <script>
+    const languages = [
+      ["af", "Afrikaans"], ["sq", "Albanian"], ["am", "Amharic"],
+      ["ar", "Arabic"], ["hy", "Armenian"], ["az", "Azerbaijani"],
+      ["eu", "Basque"], ["bn", "Bengali"], ["bs", "Bosnian"],
+      ["bg", "Bulgarian"], ["my", "Burmese"], ["ca", "Catalan"],
+      ["zh", "Chinese"], ["hr", "Croatian"], ["cs", "Czech"],
+      ["da", "Danish"], ["nl", "Dutch"], ["en", "English"],
+      ["et", "Estonian"], ["fi", "Finnish"], ["fr", "French"],
+      ["ka", "Georgian"], ["de", "German"], ["el", "Greek"],
+      ["gu", "Gujarati"], ["ht", "Haitian Creole"], ["he", "Hebrew"],
+      ["hi", "Hindi"], ["hu", "Hungarian"], ["is", "Icelandic"],
+      ["id", "Indonesian"], ["ga", "Irish"], ["it", "Italian"],
+      ["ja", "Japanese"], ["jv", "Javanese"], ["kn", "Kannada"],
+      ["km", "Khmer"], ["ko", "Korean"], ["lo", "Lao"],
+      ["lv", "Latvian"], ["lt", "Lithuanian"], ["ms", "Malay"],
+      ["ml", "Malayalam"], ["mr", "Marathi"], ["mn", "Mongolian"],
+      ["ne", "Nepali"], ["no", "Norwegian"], ["fa", "Persian"],
+      ["pl", "Polish"], ["pt", "Portuguese"], ["pa", "Punjabi"],
+      ["ro", "Romanian"], ["ru", "Russian"], ["sr", "Serbian"],
+      ["si", "Sinhala"], ["sk", "Slovak"], ["sl", "Slovenian"],
+      ["so", "Somali"], ["es", "Spanish"], ["sw", "Swahili"],
+      ["sv", "Swedish"], ["tl", "Tagalog"], ["ta", "Tamil"],
+      ["te", "Telugu"], ["th", "Thai"], ["tr", "Turkish"],
+      ["uk", "Ukrainian"], ["ur", "Urdu"], ["uz", "Uzbek"],
+      ["vi", "Vietnamese"], ["cy", "Welsh"], ["zu", "Zulu"]
+    ];
+
+    const sourceMenu = document.getElementById("source");
+    const targetMenu = document.getElementById("target");
+
+    for (const [code, name] of languages) {
+      sourceMenu.add(new Option(name, code));
+      targetMenu.add(new Option(name, code));
+    }
+
+    sourceMenu.value = "en";
+    targetMenu.value = "es";
+
+    async function translateText() {
+      const words = document.getElementById("words").value.trim();
+      const result = document.getElementById("result");
+      const button = document.getElementById("translateButton");
+      const source = sourceMenu.value;
+      const target = targetMenu.value;
+
+      if (!words) {
+        result.textContent = "Type something first.";
+        return;
+      }
+
+      if (source === target) {
+        result.textContent = words;
+        return;
+      }
+
+      button.disabled = true;
+      result.textContent = "Translating...";
+
+      try {
+        const url = new URL("https://api.mymemory.translated.net/get");
+        url.searchParams.set("q", words);
+        url.searchParams.set("langpair", source + "|" + target);
+
+        const response = await fetch(url);
+
+        if (!response.ok) {
+          throw new Error("The translation service could not be reached.");
+        }
+
+        const data = await response.json();
+
+        if (Number(data.responseStatus) !== 200 ||
+            !data.responseData?.translatedText) {
+          throw new Error(data.responseDetails || "That language pair is unavailable.");
+        }
+
+        result.textContent = data.responseData.translatedText;
+      } catch (error) {
+        result.textContent =
+          "Sorry, translation didn't work. Check your internet connection or try another language pair. " +
+          error.message;
+      } finally {
+        button.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
