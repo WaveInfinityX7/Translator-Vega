@@ -22,9 +22,11 @@
   <select id="target"></select>
 
   <label for="words">Text to translate:</label>
-  <textarea id="words" placeholder="Type here..."></textarea>
+  <textarea <textarea id="words" placeholder="Type here or use the microphone..."></textarea>
+<button id="micButton" type="button" onclick="startListening()">🎤 Start microphone</button>
+<div id="micStatus" aria-live="polite"></div>
 
-  <button id="translateButton" onclick="translateText()">Translate</button>
+<button id="translateButton" onclick="translateText()">Translate</button>
 
   <h2>Translation</h2>
   <div id="result">Your translation will appear here.</div>
