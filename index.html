@@ -1,13 +1,49 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My Translator</title>
   <style>
-    body { font-family: Arial, sans-serif; max-width: 600px; margin: 40px auto; padding: 20px; }
-    textarea, select { box-sizing: border-box; width: 100%; padding: 10px; margin: 8px 0; }
-    textarea { height: 120px; }
-    button { padding: 10px 18px; cursor: pointer; }
-    #result { background: #f0f0f0; padding: 12px; min-height: 24px; white-space: pre-wrap; }
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 600px;
+      margin: 40px auto;
+      padding: 20px;
+    }
+
+    textarea, select {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+    }
+
+    textarea {
+      height: 120px;
+    }
+
+    button {
+      padding: 10px 18px;
+      cursor: pointer;
+      margin: 4px 4px 4px 0;
+    }
+
+    button:disabled {
+      cursor: wait;
+    }
+
+    #micStatus {
+      min-height: 20px;
+      color: #555;
+    }
+
+    #result {
+      background: #f0f0f0;
+      padding: 12px;
+      min-height: 24px;
+      white-space: pre-wrap;
+    }
   </style>
 </head>
 <body>
@@ -20,9 +56,12 @@
   <select id="target"></select>
 
   <label for="words">Text to translate:</label>
-  <textarea id="words" placeholder="Type here..."></textarea>
+  <textarea id="words" placeholder="Type here or use the microphone..."></textarea>
 
-  <button id="translateButton" onclick="translateText()">Translate</button>
+  <button id="micButton" type="button">🎤 Start microphone</button>
+  <div id="micStatus" aria-live="polite"></div>
+
+  <button id="translateButton" type="button">Translate</button>
 
   <h2>Translation</h2>
   <div id="result">Your translation will appear here.</div>
@@ -57,6 +96,11 @@
 
     const sourceMenu = document.getElementById("source");
     const targetMenu = document.getElementById("target");
+    const wordsBox = document.getElementById("words");
+    const result = document.getElementById("result");
+    const translateButton = document.getElementById("translateButton");
+    const micButton = document.getElementById("micButton");
+    const micStatus = document.getElementById("micStatus");
 
     for (const [code, name] of languages) {
       sourceMenu.add(new Option(name, code));
@@ -67,14 +111,12 @@
     targetMenu.value = "es";
 
     async function translateText() {
-      const words = document.getElementById("words").value.trim();
-      const result = document.getElementById("result");
-      const button = document.getElementById("translateButton");
+      const words = wordsBox.value.trim();
       const source = sourceMenu.value;
       const target = targetMenu.value;
 
       if (!words) {
-        result.textContent = "Type something first.";
+        result.textContent = "Type or say something first.";
         return;
       }
 
@@ -83,7 +125,7 @@
         return;
       }
 
-      button.disabled = true;
+      translateButton.disabled = true;
       result.textContent = "Translating...";
 
       try {
@@ -99,9 +141,13 @@
 
         const data = await response.json();
 
-        if (Number(data.responseStatus) !== 200 ||
-            !data.responseData?.translatedText) {
-          throw new Error(data.responseDetails || "That language pair is unavailable.");
+        if (
+          Number(data.responseStatus) !== 200 ||
+          !data.responseData?.translatedText
+        ) {
+          throw new Error(
+            data.responseDetails || "That language pair is unavailable."
+          );
         }
 
         result.textContent = data.responseData.translatedText;
@@ -110,9 +156,60 @@
           "Sorry, translation didn't work. Check your internet connection or try another language pair. " +
           error.message;
       } finally {
-        button.disabled = false;
+        translateButton.disabled = false;
       }
     }
+
+    function startListening() {
+      const SpeechRecognition =
+        window.SpeechRecognition || window.webkitSpeechRecognition;
+
+      if (!SpeechRecognition) {
+        micStatus.textContent =
+          "Voice input is not supported in this browser. Try Chrome.";
+        return;
+      }
+
+      const recognition = new SpeechRecognition();
+      recognition.lang = sourceMenu.value;
+      recognition.interimResults = false;
+      recognition.continuous = false;
+
+      recognition.onstart = () => {
+        micButton.disabled = true;
+        micButton.textContent = "Listening...";
+        micStatus.textContent = "Speak now.";
+      };
+
+      recognition.onresult = (event) => {
+        wordsBox.value = event.results[0][0].transcript;
+        micStatus.textContent = "Voice added. Translating...";
+        translateText();
+      };
+
+      recognition.onerror = (event) => {
+        micStatus.textContent =
+          "Microphone error: " + event.error +
+          ". Check microphone permission and try again.";
+      };
+
+      recognition.onend = () => {
+        micButton.disabled = false;
+        micButton.textContent = "🎤 Start microphone";
+      };
+
+      try {
+        recognition.start();
+      } catch (error) {
+        micStatus.textContent =
+          "Could not start the microphone. Please try again.";
+        micButton.disabled = false;
+        micButton.textContent = "🎤 Start microphone";
+      }
+    }
+
+    translateButton.addEventListener("click", translateText);
+    micButton.addEventListener("click", startListening);
   </script>
 </body>
 </html>
